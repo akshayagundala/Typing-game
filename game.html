@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Typing Practice</title>
+  <style>
+    body {
+      font-family: 'Courier New', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: #f0f0f0;
+      margin: 0;
+    }
+    .container {
+      width: 600px;
+      background: linear-gradient(145deg, #f0f4f8, #d1e8e2); /* Gradient background */
+      padding: 30px;
+      border-radius: 15px; /* Rounded corners */
+      border: 3px solid #3b4c77; /* Consistent border color and thickness */
+      box-shadow: 10px 10px 20px rgba(0, 0, 0, 0.1), -10px -10px 20px rgba(255, 255, 255, 0.5); /* Dual shadows for depth */
+      transition: all 0.3s ease-in-out; /* Smooth transition for hover effect */
+    }
+    .container:hover {
+      transform: translateY(-5px); /* Slight lift on hover */
+      box-shadow: 12px 12px 25px rgba(0, 0, 0, 0.2), -12px -12px 25px rgba(255, 255, 255, 0.3); /* Enhanced shadow on hover */
+    }
+    .stats, .controls {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .text-display {
+      border: 1px solid #ccc;
+      padding: 15px;
+      font-size: 18px;
+      background: #f9f9f9;
+      height: 100px;
+      margin-bottom: 10px;
+    }
+    .correct { color: green; }
+    .incorrect { color: red; }
+    button {
+      margin: 5px;
+      padding: 10px 20px;
+      font-size: 16px;
+    }
+    #scoreSummary {
+      margin-top: 15px;
+      padding: 10px;
+      background: #dff0d8;
+      border: 1px solid #c3e6cb;
+      color: #155724;
+      border-radius: 5px;
+      display: none;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="stats">
+    <h2>Typing Practice</h2>
+    <div>Time Left: <span id="timer">01:00</span> | WPM: <span id="wpm">0</span></div>
+  </div>
+  <div class="text-display" id="textDisplay"></div>
+  <input type="text" id="textInput" autofocus style="width: 100%; font-size: 16px; padding: 10px;">
+  <div class="controls">
+    <button onclick="startGame()">Start Game</button>
+  </div>
+  <div id="scoreSummary"></div>
+</div>
+
+<script>
+  const sampleTexts = [
+    "I love to type fast.",
+    "The sun is bright.",
+    "Cats sleep all day.",
+    "Typing is fun!",
+    "He runs very fast.",
+    "Books are our friends.",
+    "She is a kind girl.",
+    "The dog barked loud.",
+    "I eat apples daily.",
+    "jump frog grass quick zip fox",
+    "sky blue red green black white",
+    "run walk jog skip crawl stop"
+  ];
+
+  let remainingSentences = [...sampleTexts];  // Copy of the original sentences array
+  const textDisplay = document.getElementById("textDisplay");
+  const textInput = document.getElementById("textInput");
+  const timerEl = document.getElementById("timer");
+  const wpmEl = document.getElementById("wpm");
+  const scoreSummary = document.getElementById("scoreSummary");
+
+  let timerInterval;
+  let startTime;
+  let sentenceCount = 0;
+  let totalCharsTyped = 0;
+  let gameActive = false;
+
+  function startGame() {
+    resetGame();
+    loadText();
+    gameActive = true;
+    startTime = new Date();
+    let timeLeft = 60;
+
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      const minutes = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+      const seconds = String(timeLeft % 60).padStart(2, "0");
+      timerEl.textContent = `${minutes}:${seconds}`;
+
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }, 1000);
+  }
+
+  function resetGame() {
+    clearInterval(timerInterval);
+    remainingSentences = [...sampleTexts];  // Reset remaining sentences
+    sentenceCount = 0;
+    totalCharsTyped = 0;
+    wpmEl.textContent = "0";
+    timerEl.textContent = "01:00";
+    textInput.disabled = false;
+    textInput.value = "";
+    textInput.focus();
+    scoreSummary.style.display = "none";
+  }
+
+  function loadText() {
+    if (remainingSentences.length === 0) {
+      remainingSentences = [...sampleTexts]; // Reset once all sentences are shown
+    }
+
+    // Select a random sentence from remaining sentences
+    const randomIndex = Math.floor(Math.random() * remainingSentences.length);
+    const sentence = remainingSentences[randomIndex];
+
+    // Remove the selected sentence from the array to prevent repetition
+    remainingSentences.splice(randomIndex, 1);
+
+    textDisplay.innerHTML = "";
+    sentence.split("").forEach(char => {
+      const span = document.createElement("span");
+      span.textContent = char;
+      textDisplay.appendChild(span);
+    });
+
+    textInput.value = "";
+  }
+
+  textInput.addEventListener("input", () => {
+    if (!gameActive) return;
+
+    const input = textInput.value;
+    const spans = textDisplay.querySelectorAll("span");
+    let correct = 0;
+
+    spans.forEach((span, index) => {
+      const char = input[index];
+      if (char == null) {
+        span.className = "";
+      } else if (char === span.textContent) {
+        span.className = "correct";
+        correct++;
+      } else {
+        span.className = "incorrect";
+      }
+    });
+
+    if (input === [...spans].map(s => s.textContent).join("")) {
+      sentenceCount++;
+      totalCharsTyped += input.length;
+      textInput.value = "";
+      loadText(); // Load a new sentence
+    }
+
+    const elapsedMinutes = (new Date() - startTime) / 1000 / 60;
+    const words = totalCharsTyped / 5;
+    const wpm = elapsedMinutes > 0 ? Math.round(words / elapsedMinutes) : 0;
+    wpmEl.textContent = wpm;
+  });
+
+  function endGame() {
+    clearInterval(timerInterval);
+    textInput.disabled = true;
+    gameActive = false;
+
+    scoreSummary.style.display = "block";
+    scoreSummary.innerHTML = `
+      <strong>⏰ Time's Up!</strong><br>
+      Sentences Typed: ${sentenceCount}<br>
+      Final WPM: ${wpmEl.textContent}
+      <br><button onclick="startGame()">Restart Game</button>
+    `;
+  }
+</script>
+
+</body>
+</html>
